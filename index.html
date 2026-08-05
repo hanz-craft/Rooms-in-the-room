@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>🏠 Rooms in the House – Learn & Play</title>
+  <style>
+    /* ── Reset & Base ── */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(145deg, #fdf8ed 0%, #f5e8d8 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      margin: 0;
+      touch-action: manipulation;
+    }
+
+    /* ── Game Container with transparent background ── */
+    .game {
+      max-width: 720px;
+      width: 100%;
+      background: rgba(255, 248, 235, 0.30);  /* transparent */
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border-radius: 60px 60px 40px 40px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.10), 0 8px 16px rgba(0, 0, 0, 0.06);
+      padding: 24px 20px 30px;
+      border: 2px solid rgba(255, 243, 224, 0.6);
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 6px 14px 6px;
+      border-bottom: 3px dashed rgba(236, 217, 197, 0.7);
+      flex-wrap: wrap;
+      gap: 8px 12px;
+    }
+
+    .game-title {
+      font-size: clamp(1.2rem, 5vw, 2rem);
+      font-weight: 700;
+      color: #6b4c3b;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .game-title span {
+      background: rgba(252, 232, 213, 0.7);
+      padding: 4px 14px 4px 10px;
+      border-radius: 40px;
+    }
+
+    .score-box {
+      display: flex;
+      align-items: center;
+      gap: 6px 14px;
+      font-size: clamp(1rem, 3.5vw, 1.4rem);
+      font-weight: 600;
+      color: #6b4c3b;
+      background: rgba(252, 232, 213, 0.7);
+      padding: 6px 16px 6px 14px;
+      border-radius: 40px;
+      flex-wrap: wrap;
+    }
+    .score-box .stars {
+      display: flex;
+      gap: 2px;
+      font-size: clamp(1.2rem, 4vw, 1.8rem);
+      letter-spacing: -2px;
+    }
+    .score-box .count {
+      background: #fff;
+      padding: 0 12px;
+      border-radius: 20px;
+      font-size: clamp(0.9rem, 3vw, 1.2rem);
+      min-width: 48px;
+      text-align: center;
+    }
+
+    /* ── Progress Bar ── */
+    .progress-wrap {
+      margin: 12px 6px 6px 6px;
+      height: 10px;
+      background: rgba(237, 220, 203, 0.6);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f9b84a, #f58b3c);
+      border-radius: 20px;
+      transition: width 0.5s ease;
+    }
+
+    /* ── REVIEW SECTION – all rooms grid ── */
+    .review-section {
+      display: block;
+      padding: 16px 4px 10px;
+      text-align: center;
+    }
+    .review-section.hidden {
+      display: none;
+    }
+
+    .review-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 16px 0 20px;
+    }
+
+    .review-item {
+      background: rgba(255, 250, 242, 0.8);
+      border: 3px solid rgba(236, 217, 197, 0.7);
+      border-radius: 30px;
+      padding: 12px 6px 10px;
+      box-shadow: 0 4px 0 rgba(212, 190, 171, 0.5);
+      transition: transform 0.1s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .review-item:active {
+      transform: scale(0.95);
+    }
+    .review-item .r-icon {
+      font-size: clamp(2.4rem, 8vw, 4rem);
+      line-height: 1.2;
+    }
+    .review-item .r-name {
+      font-size: clamp(0.8rem, 2.6vw, 1.1rem);
+      font-weight: 700;
+      color: #4d3425;
+      background: rgba(252, 232, 213, 0.6);
+      padding: 2px 10px;
+      border-radius: 20px;
+      letter-spacing: 0.3px;
+    }
+
+    .review-title {
+      font-size: clamp(1.4rem, 5vw, 2rem);
+      font-weight: 700;
+      color: #4d3425;
+      margin: 4px 0 8px;
+    }
+    .review-sub {
+      font-size: clamp(1rem, 3vw, 1.2rem);
+      color: #6b4c3b;
+      margin-bottom: 6px;
+    }
+
+    .btn-start {
+      background: #7cb9e8;
+      border: none;
+      border-radius: 60px;
+      padding: 16px 44px;
+      font-size: clamp(1.3rem, 4.5vw, 1.8rem);
+      font-weight: 700;
+      color: #1d3d5a;
+      box-shadow: 0 6px 0 #4a8bb7, 0 8px 20px rgba(124, 185, 232, 0.35);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: all 0.12s ease;
+      border: 2px solid #b5d9f5;
+      -webkit-tap-highlight-color: transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin: 8px 0 4px;
+    }
+    .btn-start:active {
+      transform: scale(0.94) translateY(2px);
+      box-shadow: 0 2px 0 #4a8bb7;
+    }
+    .btn-start:hover:not(:active) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 #4a8bb7, 0 12px 28px rgba(124, 185, 232, 0.4);
+    }
+
+    /* ── Game Content ── */
+    .game-content {
+      transition: opacity 0.4s ease;
+    }
+    .game-content.hidden {
+      display: none;
+    }
+
+    .scene-area {
+      margin: 16px 0 10px;
+      padding: 20px 10px 16px;
+      background: rgba(255, 241, 225, 0.4);
+      border-radius: 48px;
+      min-height: 140px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+      border: 2px dashed rgba(236, 217, 197, 0.6);
+      transition: background 0.3s;
+      position: relative;
+    }
+
+    .scene-emojis {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 12px 18px;
+      font-size: clamp(2.8rem, 12vw, 4.8rem);
+      line-height: 1.2;
+      padding: 4px;
+      user-select: none;
+    }
+    .scene-emojis .emoji-item {
+      display: inline-block;
+      animation: floatEmoji 3s ease-in-out infinite alternate;
+      transform-origin: center;
+    }
+    .scene-emojis .emoji-item:nth-child(2) { animation-delay: 0.6s; }
+    .scene-emojis .emoji-item:nth-child(3) { animation-delay: 1.2s; }
+    .scene-emojis .emoji-item:nth-child(4) { animation-delay: 0.3s; }
+    .scene-emojis .emoji-item:nth-child(5) { animation-delay: 0.9s; }
+
+    @keyframes floatEmoji {
+      0% { transform: translateY(0px) rotate(-2deg); }
+      100% { transform: translateY(-10px) rotate(2deg); }
+    }
+
+    .question {
+      text-align: center;
+      font-size: clamp(1.2rem, 4.5vw, 1.8rem);
+      font-weight: 600;
+      color: #4d3425;
+      margin: 6px 0 14px;
+      padding: 6px 10px;
+      letter-spacing: 0.3px;
+      background: rgba(255, 248, 235, 0.5);
+      border-radius: 40px;
+    }
+    .question .q-icon {
+      font-size: clamp(1.4rem, 5vw, 2rem);
+      margin-right: 6px;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 10px 0 14px;
+    }
+
+    .option-btn {
+      background: rgba(255, 250, 242, 0.85);
+      border: 4px solid rgba(236, 217, 197, 0.7);
+      border-radius: 40px;
+      padding: 16px 6px;
+      font-size: clamp(1rem, 3.2vw, 1.3rem);
+      font-weight: 700;
+      color: #4d3425;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: all 0.15s ease;
+      box-shadow: 0 4px 0 rgba(212, 190, 171, 0.5), 0 6px 12px rgba(0, 0, 0, 0.04);
+      min-height: 86px;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      line-height: 1.2;
+    }
+    .option-btn .opt-icon {
+      font-size: clamp(2rem, 7vw, 3rem);
+      line-height: 1;
+    }
+    .option-btn .opt-label {
+      font-size: clamp(0.8rem, 2.6vw, 1.1rem);
+      background: rgba(236, 217, 197, 0.3);
+      padding: 2px 12px;
+      border-radius: 30px;
+    }
+
+    .option-btn:active {
+      transform: scale(0.94);
+    }
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 rgba(212, 190, 171, 0.5), 0 10px 20px rgba(0, 0, 0, 0.06);
+    }
+
+    .option-btn.correct {
+      background: #b8e6b8;
+      border-color: #4caf50;
+      box-shadow: 0 0 0 4px #a5d6a7, 0 4px 0 #388e3c;
+      animation: popCorrect 0.4s ease;
+    }
+    .option-btn.wrong {
+      background: #f8d4d4;
+      border-color: #e57373;
+      box-shadow: 0 0 0 4px #ef9a9a, 0 4px 0 #c62828;
+      animation: shakeWrong 0.4s ease;
+    }
+    .option-btn:disabled {
+      opacity: 0.7;
+      cursor: default;
+      transform: none !important;
+    }
+
+    @keyframes popCorrect {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    @keyframes shakeWrong {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-12px); }
+      40% { transform: translateX(12px); }
+      60% { transform: translateX(-8px); }
+      80% { transform: translateX(8px); }
+    }
+
+    .feedback {
+      text-align: center;
+      font-size: clamp(1.4rem, 5vw, 2.2rem);
+      font-weight: 700;
+      min-height: 58px;
+      padding: 8px 6px;
+      margin: 4px 0 8px;
+      border-radius: 40px;
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .feedback.correct-fb {
+      color: #2e7d32;
+    }
+    .feedback.wrong-fb {
+      color: #c62828;
+    }
+    .feedback .fb-emoji {
+      font-size: clamp(1.8rem, 6vw, 2.8rem);
+    }
+
+    .next-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 6px 0 4px;
+    }
+    .btn-next {
+      background: #f9b84a;
+      border: none;
+      border-radius: 60px;
+      padding: 14px 40px;
+      font-size: clamp(1.2rem, 4vw, 1.6rem);
+      font-weight: 700;
+      color: #3d2b1f;
+      box-shadow: 0 6px 0 #d4892b, 0 8px 20px rgba(249, 184, 74, 0.35);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: all 0.12s ease;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: 0.5px;
+      border: 2px solid #ffd699;
+      -webkit-tap-highlight-color: transparent;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+    }
+    .btn-next.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+    .btn-next:active {
+      transform: scale(0.94) translateY(2px);
+      box-shadow: 0 2px 0 #d4892b;
+    }
+    .btn-next:hover:not(:active) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 #d4892b, 0 12px 28px rgba(249, 184, 74, 0.4);
+    }
+
+    /* ── Completion Screen ── */
+    .completion {
+      display: none;
+      text-align: center;
+      padding: 20px 10px 10px;
+      animation: fadeInUp 0.6s ease;
+    }
+    .completion.show {
+      display: block;
+    }
+
+    .completion .big-emoji {
+      font-size: clamp(4rem, 18vw, 7rem);
+      display: block;
+      margin-bottom: 6px;
+      animation: bounceCelebrate 0.8s ease infinite alternate;
+    }
+    @keyframes bounceCelebrate {
+      0% { transform: scale(1) rotate(-3deg); }
+      100% { transform: scale(1.06) rotate(3deg); }
+    }
+    .completion .congrats {
+      font-size: clamp(1.8rem, 6.5vw, 3rem);
+      font-weight: 800;
+      color: #4d3425;
+      margin: 8px 0 4px;
+    }
+    .completion .sub-congrats {
+      font-size: clamp(1rem, 3.5vw, 1.4rem);
+      color: #6b4c3b;
+      margin-bottom: 16px;
+    }
+    .completion .final-stars {
+      font-size: clamp(2.4rem, 10vw, 4rem);
+      letter-spacing: 8px;
+      margin: 6px 0 16px;
+    }
+    .btn-replay {
+      background: #7cb9e8;
+      border: none;
+      border-radius: 60px;
+      padding: 16px 44px;
+      font-size: clamp(1.2rem, 4.5vw, 1.6rem);
+      font-weight: 700;
+      color: #1d3d5a;
+      box-shadow: 0 6px 0 #4a8bb7, 0 8px 20px rgba(124, 185, 232, 0.35);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: all 0.12s ease;
+      border: 2px solid #b5d9f5;
+      -webkit-tap-highlight-color: transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn-replay:active {
+      transform: scale(0.94) translateY(2px);
+      box-shadow: 0 2px 0 #4a8bb7;
+    }
+
+    /* ── Confetti Canvas ── */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+      display: none;
+    }
+    #confetti-canvas.active {
+      display: block;
+    }
+
+    @keyframes fadeInUp {
+      0% { opacity: 0; transform: translateY(30px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 480px) {
+      .game { padding: 16px 12px 20px; border-radius: 40px; }
+      .options { gap: 8px; }
+      .option-btn { min-height: 72px; padding: 12px 4px; border-width: 3px; }
+      .scene-area { min-height: 110px; padding: 14px 6px 12px; gap: 8px 14px; }
+      .scene-emojis { gap: 8px 12px; font-size: clamp(2.2rem, 10vw, 3.6rem); }
+      .feedback { min-height: 48px; font-size: clamp(1rem, 4vw, 1.6rem); }
+      .btn-next { padding: 12px 28px; font-size: clamp(1rem, 3.5vw, 1.3rem); }
+      .header { padding-bottom: 10px; }
+      .score-box { padding: 4px 12px 4px 10px; }
+      .progress-wrap { height: 8px; margin: 8px 2px 4px; }
+      .review-grid { gap: 8px; }
+      .review-item { padding: 10px 4px 8px; }
+      .review-item .r-icon { font-size: clamp(2rem, 6vw, 3rem); }
+      .review-item .r-name { font-size: clamp(0.7rem, 2.2vw, 0.9rem); }
+    }
+    @media (max-width: 380px) {
+      .options { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .option-btn .opt-icon { font-size: clamp(1.6rem, 6vw, 2.4rem); }
+      .option-btn .opt-label { font-size: clamp(0.65rem, 2.2vw, 0.85rem); padding: 1px 8px; }
+      .scene-emojis { font-size: clamp(1.8rem, 8vw, 2.8rem); gap: 6px 10px; }
+      .review-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+      .scene-emojis .emoji-item { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="game" role="main" aria-label="Rooms in the House learning game">
+
+  <!-- ─── HEADER ─── -->
+  <header class="header">
+    <div class="game-title"><span>🏠 Rooms</span></div>
+    <div class="score-box" aria-live="polite">
+      <span class="stars" id="starsDisplay">⭐</span>
+      <span class="count" id="scoreCount">0 / 9</span>
+    </div>
+  </header>
+
+  <!-- ─── PROGRESS BAR ─── -->
+  <div class="progress-wrap" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="9" id="progressBar">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <!-- ─── REVIEW SECTION – ALL ROOMS GRID ─── -->
+  <div class="review-section" id="reviewSection">
+    <div class="review-title">📖 Let's learn the rooms!</div>
+    <div class="review-sub">Tap any room to hear its name 👇</div>
+    <div class="review-grid" id="reviewGrid">
+      <!-- filled by JS -->
+    </div>
+    <button class="btn-start" id="btnStart">🎮 Start Quiz!</button>
+  </div>
+
+  <!-- ─── GAME CONTENT ─── -->
+  <div class="game-content hidden" id="gameContent">
+
+    <!-- Scene -->
+    <div class="scene-area" id="sceneArea">
+      <div class="scene-emojis" id="sceneEmojis"></div>
+    </div>
+
+    <!-- Question -->
+    <div class="question" id="questionText">
+      <span class="q-icon">🤔</span> Which room is this?
+    </div>
+
+    <!-- Options -->
+    <div class="options" id="optionsContainer"></div>
+
+    <!-- Feedback -->
+    <div class="feedback" id="feedbackMessage">
+      <span class="fb-emoji">👋</span> Tap a room!
+    </div>
+
+    <!-- Next Button -->
+    <div class="next-wrap">
+      <button class="btn-next" id="btnNext">⭐ Next</button>
+    </div>
+  </div>
+
+  <!-- ─── COMPLETION SCREEN ─── -->
+  <div class="completion" id="completionScreen">
+    <span class="big-emoji">🎉</span>
+    <div class="congrats">You did it!</div>
+    <div class="sub-congrats">You know all the rooms in the house!</div>
+    <div class="final-stars" id="finalStars">⭐⭐⭐⭐⭐⭐⭐⭐⭐</div>
+    <button class="btn-replay" id="btnReplay">🔄 Play Again</button>
+  </div>
+
+</div>
+
+<!-- ─── CONFETTI CANVAS ─── -->
+<canvas id="confetti-canvas"></canvas>
+
+<script>
+  /* ============================================================
+     🏠  ROOMS IN THE HOUSE  –  Learn & Play (All rooms review)
+     ============================================================ */
+
+  // ─── ROOM DATA (9 rooms) ──────────────────────────────────────
+  const ROOMS = [
+    { id: 'kitchen',       name: 'Kitchen',      icon: '🍳', emojis: ['🍳', '🍕', '🍎', '🥣', '🧑‍🍳'] },
+    { id: 'livingroom',    name: 'Living Room',  icon: '🛋️', emojis: ['🛋️', '📺', '☕', '🧸', '🪴'] },
+    { id: 'bedroom',       name: 'Bedroom',      icon: '🛏️', emojis: ['🛏️', '🧸', '😴', '💤', '👕'] },
+    { id: 'terrace',       name: 'Terrace',      icon: '🌿', emojis: ['🌿', '🌳', '🌸', '🪑', '☀️'] },
+    { id: 'veranda',       name: 'Veranda',      icon: '🪴', emojis: ['🪴', '🌺', '🪑', '🍹', '🌞'] },
+    { id: 'diningroom',    name: 'Dining Room',  icon: '🍽️', emojis: ['🍽️', '🍴', '🍷', '🧂', '🥗'] },
+    { id: 'garage',        name: 'Garage',       icon: '🚗', emojis: ['🚗', '🔧', '🛞', '⚡', '🧰'] },
+    { id: 'laundryroom',   name: 'Laundry Room', icon: '🧺', emojis: ['🧺', '🧦', '👕', '🧴', '🧼'] },
+    { id: 'bathroom',      name: 'Bathroom',     icon: '🛁', emojis: ['🛁', '🚿', '🧼', '🪥', '🧴'] }
+  ];
+
+  const TOTAL_ROUNDS = ROOMS.length;
+
+  // ─── GAME STATE ───────────────────────────────────────────────
+  let state = {
+    phase: 'review',           // 'review' | 'game' | 'complete'
+    rounds: [],
+    currentIndex: 0,
+    score: 0,
+    answered: false,
+  };
+
+  // ─── DOM REFS ──────────────────────────────────────────────────
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => document.querySelectorAll(sel);
+
+  const reviewSection = $('#reviewSection');
+  const reviewGrid = $('#reviewGrid');
+  const btnStart = $('#btnStart');
+
+  const gameContent = $('#gameContent');
+  const sceneEmojis = $('#sceneEmojis');
+  const questionText = $('#questionText');
+  const optionsContainer = $('#optionsContainer');
+  const feedbackMsg = $('#feedbackMessage');
+  const btnNext = $('#btnNext');
+  const btnReplay = $('#btnReplay');
+  const scoreCount = $('#scoreCount');
+  const starsDisplay = $('#starsDisplay');
+  const progressFill = $('#progressFill');
+  const progressBar = $('#progressBar');
+  const completionScreen = $('#completionScreen');
+  const finalStars = $('#finalStars');
+  const confettiCanvas = $('#confetti-canvas');
+  const sceneArea = $('#sceneArea');
+
+  // ─── TEXT‑TO‑SPEECH ──────────────────────────────────────────
+  function speakText(text, rate = 0.9) {
+    if (!window.speechSynthesis) return;
+    // Cancel any ongoing speech
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = rate;
+    utterance.pitch = 1.0;
+    utterance.lang = 'en-US';
+    // Choose a child-friendly voice if available
+    const voices = window.speechSynthesis.getVoices();
+    const preferred = voices.find(v => v.lang === 'en-US' && v.name.includes('Google') || v.name.includes('Samantha'));
+    if (preferred) utterance.voice = preferred;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  // ─── CONFETTI ENGINE ──────────────────────────────────────────
+  let confettiCtx = null;
+  let confettiPieces = [];
+  let confettiRunning = false;
+  let confettiRAF = null;
+
+  function initConfetti() {
+    const rect = document.body.getBoundingClientRect();
+    confettiCanvas.width = rect.width;
+    confettiCanvas.height = rect.height;
+    confettiCtx = confettiCanvas.getContext('2d');
+  }
+
+  function launchConfetti(count = 180) {
+    if (!confettiCtx) initConfetti();
+    confettiCanvas.classList.add('active');
+    confettiPieces = [];
+    const colors = ['#f94144', '#f3722c', '#f8961e', '#f9c74f', '#90be6d', '#43aa8b', '#577590', '#9b5de5', '#f15bb5',
+      '#fee440'
+    ];
+    for (let i = 0; i < count; i++) {
+      confettiPieces.push({
+        x: Math.random() * confettiCanvas.width,
+        y: -20 - Math.random() * 60,
+        w: 6 + Math.random() * 10,
+        h: 6 + Math.random() * 10,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vx: (Math.random() - 0.5) * 6,
+        vy: 1.2 + Math.random() * 3.6,
+        rot: Math.random() * 360,
+        rotSpeed: (Math.random() - 0.5) * 8,
+        life: 1,
+        decay: 0.002 + Math.random() * 0.004,
+      });
+    }
+    if (!confettiRunning) {
+      confettiRunning = true;
+      drawConfetti();
+    }
+  }
+
+  function drawConfetti() {
+    if (!confettiCtx) return;
+    const ctx = confettiCtx;
+    const W = confettiCanvas.width;
+    const H = confettiCanvas.height;
+
+    ctx.clearRect(0, 0, W, H);
+
+    let alive = false;
+    for (const p of confettiPieces) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.04;
+      p.rot += p.rotSpeed;
+      p.life -= p.decay;
+      if (p.life <= 0) continue;
+      alive = true;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate((p.rot * Math.PI) / 180);
+      ctx.globalAlpha = Math.min(p.life, 1);
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = 'rgba(0,0,0,0.08)';
+      ctx.shadowBlur = 6;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+
+    if (alive) {
+      confettiRAF = requestAnimationFrame(drawConfetti);
+    } else {
+      confettiRunning = false;
+      confettiCanvas.classList.remove('active');
+      ctx.clearRect(0, 0, W, H);
+      if (confettiRAF) {
+        cancelAnimationFrame(confettiRAF);
+        confettiRAF = null;
+      }
+    }
+  }
+
+  // ─── SOUND (simple beep) ──────────────────────────────────────
+  let audioCtx = null;
+
+  function playBeep(freq = 660, duration = 150, type = 'sine') {
+    try {
+      if (!audioCtx) audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration / 1000);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration / 1000);
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (_) { /* silent fallback */ }
+  }
+
+  function soundCorrect() {
+    playBeep(880, 120);
+    setTimeout(() => playBeep(1100, 140), 150);
+  }
+
+  function soundWrong() {
+    playBeep(330, 300, 'sawtooth');
+  }
+
+  function soundComplete() {
+    [0, 120, 240, 360, 480].forEach((t, i) => {
+      setTimeout(() => playBeep(660 + i * 110, 130), t);
+    });
+  }
+
+  // ─── HELPERS ──────────────────────────────────────────────────
+  function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function pickRandom(arr, count) {
+    const shuffled = shuffleArray([...arr]);
+    return shuffled.slice(0, count);
+  }
+
+  // ─── REVIEW: show all rooms in a grid ────────────────────────
+  function renderReviewGrid() {
+    reviewGrid.innerHTML = ROOMS.map(room => `
+        <div class="review-item" data-room-name="${room.name}">
+          <span class="r-icon">${room.icon}</span>
+          <span class="r-name">${room.name}</span>
+        </div>
+      `).join('');
+
+    // Add click/tap listeners to speak the room name
+    reviewGrid.querySelectorAll('.review-item').forEach(item => {
+      const name = item.dataset.roomName;
+      item.addEventListener('click', () => speakText(name));
+      item.addEventListener('touchend', (e) => { e.preventDefault();
+        speakText(name); });
+    });
+  }
+
+  // ─── START QUIZ ────────────────────────────────────────────────
+  function startQuiz() {
+    state.phase = 'game';
+    reviewSection.classList.add('hidden');
+    gameContent.classList.remove('hidden');
+    // shuffle rooms for quiz
+    state.rounds = shuffleArray([...ROOMS]);
+    state.currentIndex = 0;
+    state.score = 0;
+    state.answered = false;
+    updateScoreUI();
+    loadRound(0);
+  }
+
+  // ─── QUIZ LOGIC ──────────────────────────────────────────────
+  function loadRound(index) {
+    const room = state.rounds[index];
+    if (!room) {
+      completeGame();
+      return;
+    }
+    state.answered = false;
+    resetFeedback();
+    showNextButton(false);
+    enableOptions(true);
+
+    // update progress bar
+    const pct = (index / TOTAL_ROUNDS) * 100;
+    progressFill.style.width = `${Math.min(pct, 100)}%`;
+    progressBar.setAttribute('aria-valuenow', index);
+
+    renderScene(room);
+    renderOptions(room, state.rounds);
+    questionText.innerHTML = `<span class="q-icon">🤔</span> Which room is this?`;
+
+    optionsContainer.querySelectorAll('.option-btn').forEach(btn => {
+      btn.classList.remove('correct', 'wrong');
+    });
+
+    sceneArea.style.animation = 'none';
+    requestAnimationFrame(() => {
+      sceneArea.style.animation = 'fadeInUp 0.35s ease';
+    });
+  }
+
+  function renderScene(room) {
+    const emojis = room.emojis;
+    sceneEmojis.innerHTML = emojis.map(e =>
+      `<span class="emoji-item">${e}</span>`
+    ).join('');
+  }
+
+  function renderOptions(correctRoom, allRooms) {
+    const others = allRooms.filter(r => r.id !== correctRoom.id);
+    const chosenWrong = pickRandom(others, 2);
+    while (chosenWrong.length < 2) {
+      const fallback = others.find(r => !chosenWrong.includes(r));
+      if (fallback) chosenWrong.push(fallback);
+      else break;
+    }
+    const options = shuffleArray([correctRoom, ...chosenWrong]);
+
+    optionsContainer.innerHTML = options.map(room => `
+          <button class="option-btn" data-room-id="${room.id}" data-correct="${room.id === correctRoom.id}" data-room-name="${room.name}">
+            <span class="opt-icon">${room.icon}</span>
+            <span class="opt-label">${room.name}</span>
+          </button>
+        `).join('');
+
+    optionsContainer.querySelectorAll('.option-btn').forEach(btn => {
+      btn.addEventListener('click', onOptionClick);
+      btn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        onOptionClick.call(btn, e);
+      });
+    });
+  }
+
+  function onOptionClick(e) {
+    if (state.answered) return;
+    const btn = this;
+    if (btn.disabled) return;
+
+    // Speak the room name of the selected option
+    const roomName = btn.dataset.roomName;
+    speakText(roomName);
+
+    const isCorrect = btn.dataset.correct === 'true';
+    const roomId = btn.dataset.roomId;
+    const room = state.rounds.find(r => r.id === roomId);
+    if (!room) return;
+
+    state.answered = true;
+    enableOptions(false);
+
+    optionsContainer.querySelectorAll('.option-btn').forEach(b => {
+      b.classList.remove('correct', 'wrong');
+    });
+    btn.classList.add(isCorrect ? 'correct' : 'wrong');
+
+    if (!isCorrect) {
+      const correctBtn = optionsContainer.querySelector('.option-btn[data-correct="true"]');
+      if (correctBtn) correctBtn.classList.add('correct');
+    }
+
+    if (isCorrect) {
+      state.score += 1;
+      updateScoreUI();
+      showFeedback(true, room.name);
+      // speak feedback after a short delay
+      setTimeout(() => speakText(`Yes! That's the ${room.name}`), 400);
+      launchConfetti(35);
+      soundCorrect();
+    } else {
+      showFeedback(false, room.name);
+      setTimeout(() => speakText(`Oops! That's not the ${room.name}. Try again!`), 400);
+      soundWrong();
+    }
+
+    setTimeout(() => {
+      showNextButton(true);
+    }, 500);
+  }
+
+  function goToNext() {
+    if (!state.answered) return;
+    const nextIndex = state.currentIndex + 1;
+    if (nextIndex >= TOTAL_ROUNDS) {
+      completeGame();
+    } else {
+      state.currentIndex = nextIndex;
+      loadRound(nextIndex);
+    }
+  }
+
+  function completeGame() {
+    state.phase = 'complete';
+    gameContent.classList.add('hidden');
+    completionScreen.classList.add('show');
+
+    const filled = state.score;
+    finalStars.textContent = '⭐'.repeat(filled) + '☆'.repeat(TOTAL_ROUNDS - filled);
+
+    soundComplete();
+    launchConfetti(200);
+    setTimeout(() => launchConfetti(100), 500);
+    setTimeout(() => launchConfetti(80), 1000);
+    // speak congratulation
+    setTimeout(() => speakText('Congratulations! You know all the rooms!'), 600);
+
+    progressFill.style.width = '100%';
+    progressBar.setAttribute('aria-valuenow', TOTAL_ROUNDS);
+  }
+
+  function resetGame() {
+    confettiRunning = false;
+    if (confettiRAF) {
+      cancelAnimationFrame(confettiRAF);
+      confettiRAF = null;
+    }
+    confettiCanvas.classList.remove('active');
+    if (confettiCtx) confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+    state.phase = 'review';
+    state.score = 0;
+    state.answered = false;
+    state.currentIndex = 0;
+
+    completionScreen.classList.remove('show');
+    gameContent.classList.add('hidden');
+    reviewSection.classList.remove('hidden');
+
+    renderReviewGrid(); // show all rooms again
+    updateScoreUI();
+    progressFill.style.width = '0%';
+    progressBar.setAttribute('aria-valuenow', 0);
+    resetFeedback();
+    showNextButton(false);
+  }
+
+  // ─── UI UPDATES ───────────────────────────────────────────────
+  function updateScoreUI() {
+    scoreCount.textContent = `${state.score} / ${TOTAL_ROUNDS}`;
+    const filled = Math.min(state.score, TOTAL_ROUNDS);
+    const starStr = '⭐'.repeat(filled) + '☆'.repeat(TOTAL_ROUNDS - filled);
+    starsDisplay.textContent = starStr || '⭐';
+  }
+
+  function showFeedback(isCorrect, roomName) {
+    const fb = feedbackMsg;
+    if (isCorrect) {
+      fb.className = 'feedback correct-fb';
+      fb.innerHTML = `<span class="fb-emoji">🎉</span> Yes! That's the ${roomName}!`;
+    } else {
+      fb.className = 'feedback wrong-fb';
+      fb.innerHTML = `<span class="fb-emoji">😊</span> Oops! That's not the ${roomName}. Try again!`;
+    }
+  }
+
+  function resetFeedback() {
+    feedbackMsg.className = 'feedback';
+    feedbackMsg.innerHTML = `<span class="fb-emoji">👋</span> Tap a room!`;
+  }
+
+  function showNextButton(show) {
+    btnNext.classList.toggle('show', show);
+  }
+
+  function enableOptions(enabled) {
+    optionsContainer.querySelectorAll('.option-btn').forEach(btn => {
+      btn.disabled = !enabled;
+    });
+  }
+
+  // ─── EVENT BINDINGS ────────────────────────────────────────────
+  btnStart.addEventListener('click', startQuiz);
+  btnStart.addEventListener('touchend', (e) => { e.preventDefault();
+    startQuiz(); });
+
+  btnNext.addEventListener('click', goToNext);
+  btnNext.addEventListener('touchend', (e) => { e.preventDefault();
+    goToNext(); });
+
+  btnReplay.addEventListener('click', resetGame);
+  btnReplay.addEventListener('touchend', (e) => { e.preventDefault();
+    resetGame(); });
+
+  window.addEventListener('resize', () => {
+    if (confettiCanvas) {
+      const rect = document.body.getBoundingClientRect();
+      confettiCanvas.width = rect.width;
+      confettiCanvas.height = rect.height;
+    }
+  });
+
+  // ─── INIT ──────────────────────────────────────────────────────
+  function init() {
+    initConfetti();
+    renderReviewGrid();  // show all rooms on load
+    // Ensure review is visible, game hidden
+    reviewSection.classList.remove('hidden');
+    gameContent.classList.add('hidden');
+    completionScreen.classList.remove('show');
+    updateScoreUI();
+    progressFill.style.width = '0%';
+    progressBar.setAttribute('aria-valuenow', 0);
+    resetFeedback();
+
+    // Preload voices (optional)
+    if (window.speechSynthesis) {
+      window.speechSynthesis.getVoices(); // trigger loading
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+    }
+
+    document.addEventListener('click', () => {
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }, { once: true });
+    document.addEventListener('touchstart', () => {
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }, { once: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+  console.log('🏠 Rooms in the House – Learn & Play with voice and transparent background!');
+</script>
+</body>
+</html>
