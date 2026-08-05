@@ -28,7 +28,7 @@
     .game {
       max-width: 720px;
       width: 100%;
-      background: rgba(255, 248, 235, 0.30);  /* transparent */
+      background: rgba(255, 248, 235, 0.30);
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
       border-radius: 60px 60px 40px 40px;
@@ -490,6 +490,59 @@
       100% { opacity: 1; transform: translateY(0); }
     }
 
+    /* ── WORD POPUP ── */
+    .word-popup {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none; /* allow clicks through */
+      z-index: 10000;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      background: rgba(0, 0, 0, 0.2);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+    }
+    .word-popup.show {
+      opacity: 1;
+    }
+    .word-popup .popup-content {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 80px;
+      padding: 40px 50px;
+      text-align: center;
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
+      transform: scale(0.7);
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      border: 4px solid #fff3e0;
+      max-width: 90%;
+    }
+    .word-popup.show .popup-content {
+      transform: scale(1);
+    }
+    .word-popup .popup-icon {
+      font-size: clamp(5rem, 20vw, 8rem);
+      display: block;
+      line-height: 1.2;
+    }
+    .word-popup .popup-text {
+      font-size: clamp(3rem, 12vw, 5rem);
+      font-weight: 800;
+      color: #4d3425;
+      display: block;
+      margin-top: 8px;
+      letter-spacing: 1px;
+      background: #fce8d5;
+      padding: 6px 24px;
+      border-radius: 60px;
+      display: inline-block;
+    }
+
     /* ── Responsive ── */
     @media (max-width: 480px) {
       .game { padding: 16px 12px 20px; border-radius: 40px; }
@@ -506,6 +559,8 @@
       .review-item { padding: 10px 4px 8px; }
       .review-item .r-icon { font-size: clamp(2rem, 6vw, 3rem); }
       .review-item .r-name { font-size: clamp(0.7rem, 2.2vw, 0.9rem); }
+      .word-popup .popup-content { padding: 30px 20px; }
+      .word-popup .popup-text { font-size: clamp(2.2rem, 10vw, 3.5rem); padding: 4px 16px; }
     }
     @media (max-width: 380px) {
       .options { grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -584,6 +639,14 @@
     <button class="btn-replay" id="btnReplay">🔄 Play Again</button>
   </div>
 
+  <!-- ─── WORD POPUP ─── -->
+  <div id="wordPopup" class="word-popup">
+    <div class="popup-content">
+      <span class="popup-icon" id="popupIcon">🏠</span>
+      <span class="popup-text" id="popupText">House</span>
+    </div>
+  </div>
+
 </div>
 
 <!-- ─── CONFETTI CANVAS ─── -->
@@ -642,18 +705,41 @@
   const confettiCanvas = $('#confetti-canvas');
   const sceneArea = $('#sceneArea');
 
+  const wordPopup = $('#wordPopup');
+  const popupIcon = $('#popupIcon');
+  const popupText = $('#popupText');
+
+  // ─── WORD POPUP LOGIC ─────────────────────────────────────────
+  let popupTimeout = null;
+
+  function showWordPopup(icon, text) {
+    // Clear any pending hide
+    if (popupTimeout) {
+      clearTimeout(popupTimeout);
+      popupTimeout = null;
+    }
+    // Set content
+    popupIcon.textContent = icon || '🏠';
+    popupText.textContent = text || 'Room';
+    // Show with animation
+    wordPopup.classList.add('show');
+    // Auto-hide after 1.5 seconds
+    popupTimeout = setTimeout(() => {
+      wordPopup.classList.remove('show');
+      popupTimeout = null;
+    }, 1500);
+  }
+
   // ─── TEXT‑TO‑SPEECH ──────────────────────────────────────────
   function speakText(text, rate = 0.9) {
     if (!window.speechSynthesis) return;
-    // Cancel any ongoing speech
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = rate;
     utterance.pitch = 1.0;
     utterance.lang = 'en-US';
-    // Choose a child-friendly voice if available
     const voices = window.speechSynthesis.getVoices();
-    const preferred = voices.find(v => v.lang === 'en-US' && v.name.includes('Google') || v.name.includes('Samantha'));
+    const preferred = voices.find(v => v.lang === 'en-US' && (v.name.includes('Google') || v.name.includes('Samantha')));
     if (preferred) utterance.voice = preferred;
     window.speechSynthesis.speak(utterance);
   }
@@ -793,18 +879,23 @@
   // ─── REVIEW: show all rooms in a grid ────────────────────────
   function renderReviewGrid() {
     reviewGrid.innerHTML = ROOMS.map(room => `
-        <div class="review-item" data-room-name="${room.name}">
+        <div class="review-item" data-room-icon="${room.icon}" data-room-name="${room.name}">
           <span class="r-icon">${room.icon}</span>
           <span class="r-name">${room.name}</span>
         </div>
       `).join('');
 
-    // Add click/tap listeners to speak the room name
+    // Add click/tap listeners to speak and show popup
     reviewGrid.querySelectorAll('.review-item').forEach(item => {
       const name = item.dataset.roomName;
-      item.addEventListener('click', () => speakText(name));
+      const icon = item.dataset.roomIcon;
+      const handler = () => {
+        showWordPopup(icon, name);
+        speakText(name);
+      };
+      item.addEventListener('click', handler);
       item.addEventListener('touchend', (e) => { e.preventDefault();
-        speakText(name); });
+        handler(); });
     });
   }
 
@@ -813,7 +904,6 @@
     state.phase = 'game';
     reviewSection.classList.add('hidden');
     gameContent.classList.remove('hidden');
-    // shuffle rooms for quiz
     state.rounds = shuffleArray([...ROOMS]);
     state.currentIndex = 0;
     state.score = 0;
@@ -834,7 +924,6 @@
     showNextButton(false);
     enableOptions(true);
 
-    // update progress bar
     const pct = (index / TOTAL_ROUNDS) * 100;
     progressFill.style.width = `${Math.min(pct, 100)}%`;
     progressBar.setAttribute('aria-valuenow', index);
@@ -871,7 +960,7 @@
     const options = shuffleArray([correctRoom, ...chosenWrong]);
 
     optionsContainer.innerHTML = options.map(room => `
-          <button class="option-btn" data-room-id="${room.id}" data-correct="${room.id === correctRoom.id}" data-room-name="${room.name}">
+          <button class="option-btn" data-room-id="${room.id}" data-correct="${room.id === correctRoom.id}" data-room-name="${room.name}" data-room-icon="${room.icon}">
             <span class="opt-icon">${room.icon}</span>
             <span class="opt-label">${room.name}</span>
           </button>
@@ -891,8 +980,11 @@
     const btn = this;
     if (btn.disabled) return;
 
-    // Speak the room name of the selected option
     const roomName = btn.dataset.roomName;
+    const roomIcon = btn.dataset.roomIcon;
+
+    // Show popup and speak the word immediately
+    showWordPopup(roomIcon, roomName);
     speakText(roomName);
 
     const isCorrect = btn.dataset.correct === 'true';
@@ -917,7 +1009,6 @@
       state.score += 1;
       updateScoreUI();
       showFeedback(true, room.name);
-      // speak feedback after a short delay
       setTimeout(() => speakText(`Yes! That's the ${room.name}`), 400);
       launchConfetti(35);
       soundCorrect();
@@ -955,7 +1046,6 @@
     launchConfetti(200);
     setTimeout(() => launchConfetti(100), 500);
     setTimeout(() => launchConfetti(80), 1000);
-    // speak congratulation
     setTimeout(() => speakText('Congratulations! You know all the rooms!'), 600);
 
     progressFill.style.width = '100%';
@@ -980,7 +1070,7 @@
     gameContent.classList.add('hidden');
     reviewSection.classList.remove('hidden');
 
-    renderReviewGrid(); // show all rooms again
+    renderReviewGrid();
     updateScoreUI();
     progressFill.style.width = '0%';
     progressBar.setAttribute('aria-valuenow', 0);
@@ -1046,8 +1136,7 @@
   // ─── INIT ──────────────────────────────────────────────────────
   function init() {
     initConfetti();
-    renderReviewGrid();  // show all rooms on load
-    // Ensure review is visible, game hidden
+    renderReviewGrid();
     reviewSection.classList.remove('hidden');
     gameContent.classList.add('hidden');
     completionScreen.classList.remove('show');
@@ -1056,9 +1145,8 @@
     progressBar.setAttribute('aria-valuenow', 0);
     resetFeedback();
 
-    // Preload voices (optional)
     if (window.speechSynthesis) {
-      window.speechSynthesis.getVoices(); // trigger loading
+      window.speechSynthesis.getVoices();
       window.speechSynthesis.onvoiceschanged = () => {
         window.speechSynthesis.getVoices();
       };
@@ -1078,7 +1166,7 @@
     init();
   }
 
-  console.log('🏠 Rooms in the House – Learn & Play with voice and transparent background!');
+  console.log('🏠 Rooms in the House – with big word pop-up!');
 </script>
 </body>
 </html>
